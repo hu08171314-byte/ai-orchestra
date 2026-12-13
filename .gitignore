@@ -1,0 +1,17 @@
+# 依赖
+node_modules/
+
+# 打包产物（体积大，不入库；用 npm run build 可重新生成）
+dist/
+dist2/
+dist3/
+
+# 本地运行配置与数据（含密钥，绝不入库）
+data/
+*.log
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
