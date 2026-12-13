@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Orchestra</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🎼</div>
+        <div class="brand-text">
+          <div class="brand-name">AI Orchestra</div>
+          <div class="brand-sub">一个对话框 · 调度多 AI 协作</div>
+        </div>
+      </div>
+
+      <button class="new-chat-btn" id="newChatBtn">
+        <span>＋</span> 新对话
+      </button>
+
+      <div class="mode-section">
+        <div class="section-label">协作模式</div>
+        <div class="mode-switch">
+          <button class="mode-btn active" data-mode="pipeline">
+            <span class="mode-icon">⚙️</span>
+            <span class="mode-info">
+              <b>分工流水线</b>
+              <small>拆解任务 · 各司其职 · 汇总</small>
+            </span>
+          </button>
+          <button class="mode-btn" data-mode="roundtable">
+            <span class="mode-icon">🗣️</span>
+            <span class="mode-info">
+              <b>圆桌讨论</b>
+              <small>多 AI 观点碰撞 · 讨论 · 总结</small>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="agents-section">
+        <div class="section-label">AI 专员团队</div>
+        <div id="agentList" class="agent-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="footer-btn" id="settingsBtn">⚙️ 设置</button>
+        <button class="footer-btn" id="historyBtn">🕐 历史</button>
+      </div>
+    </aside>
+
+    <!-- 主区域 -->
+    <main class="main">
+      <!-- 顶部栏 -->
+      <header class="topbar">
+        <div class="topbar-title">
+          <span id="currentModeLabel">⚙️ 分工流水线</span>
+        </div>
+        <div class="topbar-status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">演示模式</span>
+        </div>
+      </header>
+
+      <!-- 实时协作看板 -->
+      <div class="live-board" id="liveBoard"></div>
+
+      <!-- 消息区 -->
+      <div class="messages" id="messages">
+        <div class="welcome" id="welcome">
+          <div class="welcome-orb">🎼</div>
+          <h1>你只管发一条消息</h1>
+          <p>剩下的交给 AI 团队。分工协作，还是圆桌讨论，由你决定。</p>
+          <div class="welcome-examples">
+            <div class="example-chip" data-text="帮我设计一个科技感 App 的启动页，给出配色和 SVG 草稿">🎨 设计一个科技感 App 启动页</div>
+            <div class="example-chip" data-text="写一个 Python 爬虫脚本，抓取网页标题并保存为 CSV，带详细注释">💻 写一个 Python 爬虫脚本</div>
+            <div class="example-chip" data-text="分析一下远程办公的利弊，并给出团队管理建议">🔍 分析远程办公的利弊</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 输入区 -->
+      <div class="composer-wrap">
+        <div class="composer">
+          <textarea id="input" placeholder="发一条消息，AI 团队会自动分工协作…（Enter 发送，Shift+Enter 换行）" rows="1"></textarea>
+          <button class="send-btn" id="sendBtn" title="发送">
+            <span id="sendIcon">➤</span>
+          </button>
+        </div>
+        <div class="composer-hint">Enter 发送 · Shift+Enter 换行 · 默认调用本机 Ollama 开源模型，无需密钥</div>
+      </div>
+    </main>
+
+    <!-- 设置面板 -->
+    <div class="overlay" id="settingsOverlay">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⚙️ 设置</h2>
+          <button class="close-btn" data-close="settingsOverlay">×</button>
+        </div>
+        <div class="panel-body">
+          <div class="notice" id="ollamaNotice">
+            <b>🖥️ 本机模型（推荐 · 免费 · 无需注册）</b><br />
+            软件默认调用你本机的 <b>Ollama</b> 运行开源模型，不花一分钱、不用注册任何账号。<span id="ollamaStatusText">正在检测…</span>
+          </div>
+
+          <div class="provider-block">
+            <div class="provider-head">🖥️ 本机 Ollama</div>
+            <label class="field">
+              <span>服务地址</span>
+              <input type="text" id="cfgLocalUrl" placeholder="http://127.0.0.1:11434/v1" />
+              <small>本机模型服务地址，一般不用改</small>
+            </label>
+            <label class="field">
+              <span>本地模型</span>
+              <div class="inline-row">
+                <input type="text" id="cfgLocalModel" placeholder="qwen2.5:3b" />
+                <button class="mini-btn" id="refreshLocalModels">刷新列表</button>
+              </div>
+              <small id="localModelsHint">点击"刷新列表"查看已安装的模型</small>
+            </label>
+          </div>
+
+          <div class="provider-block">
+            <div class="provider-head">☁️ 云端 API（可选 · 本地模型不够用时备用）</div>
+            <label class="field">
+              <span>服务商</span>
+              <select id="cfgProviderPreset">
+                <option value="openrouter">OpenRouter（openrouter.ai）</option>
+                <option value="deepseek">DeepSeek（国内·免翻墙）</option>
+                <option value="custom">自定义</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>API 地址</span>
+              <input type="text" id="cfgCloudUrl" placeholder="https://openrouter.ai/api/v1" />
+            </label>
+            <label class="field">
+              <span>API Key</span>
+              <input type="password" id="cfgCloudKey" placeholder="留空则只用本地模型" />
+              <small>密钥仅保存在本机。<b>本地模型能跑通就不必填</b></small>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>圆桌讨论轮数</span>
+              <select id="cfgRounds">
+                <option value="1">1 轮（各自观点）</option>
+                <option value="2" selected>2 轮（观点 + 讨论）</option>
+                <option value="3">3 轮（深入讨论）</option>
+              </select>
+            </label>
+            <label class="field checkbox-field">
+              <span>演示模式</span>
+              <label class="switch">
+                <input type="checkbox" id="cfgDemo" />
+                <span class="slider"></span>
+              </label>
+              <small>开启后用模拟数据，不走真实模型</small>
+            </label>
+          </div>
+
+          <div class="section-label" style="margin-top:8px">各专员使用的模型（可单独指定本地/云端）</div>
+          <div id="modelConfigList" class="model-config-list"></div>
+        </div>
+        <div class="panel-footer">
+          <button class="btn-secondary" data-close="settingsOverlay">取消</button>
+          <button class="btn-primary" id="saveSettingsBtn">保存设置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 历史面板 -->
+    <div class="overlay" id="historyOverlay">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🕐 历史对话</h2>
+          <button class="close-btn" data-close="historyOverlay">×</button>
+        </div>
+        <div class="panel-body">
+          <div id="historyList" class="history-list"></div>
+        </div>
+        <div class="panel-footer">
+          <button class="btn-secondary danger" id="clearHistoryBtn">清空历史</button>
+          <button class="btn-primary" data-close="historyOverlay">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
